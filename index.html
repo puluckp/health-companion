@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Logo: thick stick figure -> thin stick figure -->
+  <svg viewBox="0 0 180 80" fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Thick figure turning into a thin figure">
+    <g stroke-width="11">
+      <circle cx="35" cy="15" r="6"/>
+      <path d="M35 29 V50 M35 33 L18 43 M35 33 L52 43 M35 50 L24 70 M35 50 L46 70"/>
+    </g>
+    <path stroke-width="2" d="M76 40 H104 M97 33 L104 40 L97 47"/>
+    <g stroke-width="3">
+      <circle cx="145" cy="15" r="7"/>
+      <path d="M145 22 V50 M145 30 L131 42 M145 30 L159 42 M145 50 L135 72 M145 50 L155 72"/>
+    </g>
+  </svg>
+
+  <h1>What did you eat?</h1>
+  <form id="form">
+    <input id="food" type="text" placeholder="e.g. 2 rotis, dal, curd" autocomplete="off" enterkeyhint="done" autofocus>
+  </form>
+  <p id="status" aria-live="polite"></p>
+  <a href="log.html">View log &rarr;</a>
+
+  <script src="store.js"></script>
+  <script>
+    const form = document.getElementById("form");
+    const input = document.getElementById("food");
+    const status = document.getElementById("status");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      try {
+        addEntry(text);
+        input.value = "";
+        status.className = "";
+        status.textContent = "Logged ✓";
+      } catch (e) {
+        status.className = "error";
+        status.textContent = "Could not save. Check that browser storage is allowed.";
+      }
+    });
+
+    input.addEventListener("input", function () { status.textContent = ""; });
+  </script>
+</body>
+</html>

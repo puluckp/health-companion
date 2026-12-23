@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Log - History</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Food log</h1>
+  <div id="log"></div>
+  <a href="index.html">&larr; Add entry</a>
+
+  <script src="store.js"></script>
+  <script>
+    const log = document.getElementById("log");
+
+    function element(tag, text) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+
+    function render() {
+      log.textContent = "";
+      let entries;
+      try {
+        entries = loadEntries();
+      } catch (e) {
+        log.append(element("p", "Could not read the saved log."));
+        return;
+      }
+      if (!entries.length) {
+        log.append(element("p", "Nothing logged yet."));
+        return;
+      }
+
+      let currentDay, list;
+      // Newest day and newest entry first
+      entries.slice().reverse().forEach(function (entry) {
+        const when = new Date(entry.at);
+        const day = when.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+        if (day !== currentDay) {
+          currentDay = day;
+          list = document.createElement("ul");
+          log.append(element("h2", day), list);
+        }
+        const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        const item = document.createElement("li");
+        item.append(element("time", time), element("span", entry.text));
+        list.append(item);
+      });
+    }
+
+    render();
+    window.addEventListener("pageshow", render);
+    window.addEventListener("storage", render);
+  </script>
+</body>
+</html>
