@@ -2,7 +2,7 @@
 
 Step 1: a simple food log.
 
-Type what you ate, press Enter. Entries are saved with date and time in this browser's localStorage.
+Type what you ate, then press Enter or Send. Entries are saved with date and time in this browser's localStorage.
 
 - `index.html` - input page
 - `log.html` - history, grouped by day

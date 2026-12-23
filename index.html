@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
-<body>
+<body class="chat">
+  <header>
   <!-- Logo: thick stick figure -> thin stick figure -->
   <svg viewBox="0 0 180 80" fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Thick figure turning into a thin figure">
     <g stroke-width="11">
@@ -19,36 +20,104 @@
       <path d="M145 22 V50 M145 30 L131 42 M145 30 L159 42 M145 50 L135 72 M145 50 L155 72"/>
     </g>
   </svg>
+  </header>
 
-  <h1>What did you eat?</h1>
+  <main id="recent">
+    <ul id="list"></ul>
+  </main>
+  <a class="all" href="log.html">View all logs &rarr;</a>
+
+  <div id="done" aria-hidden="true">
+    <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27 L23 35 L38 18"/></svg>
+  </div>
+  <p id="status" role="status"></p>
+
   <form id="form">
-    <input id="food" type="text" placeholder="e.g. 2 rotis, dal, curd" autocomplete="off" enterkeyhint="done" autofocus>
+    <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="send" autofocus>
+    <button type="submit">Send</button>
   </form>
-  <p id="status" aria-live="polite"></p>
-  <a href="log.html">View log &rarr;</a>
 
-  <script src="store.js"></script>
+  <script src="store.js?v=2"></script>
   <script>
+    const RECENT = 10;
     const form = document.getElementById("form");
     const input = document.getElementById("food");
     const status = document.getElementById("status");
+    const recent = document.getElementById("recent");
+    const list = document.getElementById("list");
+    const done = document.getElementById("done");
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function showError(message) {
+      status.className = "error";
+      status.textContent = message;
+    }
+
+    // Oldest at the top, newest just above the input, like a chat
+    function render(justAdded) {
+      list.textContent = "";
+      let entries;
+      try {
+        entries = loadEntries().slice(-RECENT);
+      } catch (e) {
+        showError("Could not read the saved log.");
+        return;
+      }
+      if (!entries.length) {
+        list.append(element("li", "Nothing logged yet.", "empty"));
+        return;
+      }
+
+      const today = new Date().toDateString();
+      let currentDay;
+      entries.forEach(function (entry, i) {
+        const when = new Date(entry.at);
+        const day = when.toDateString();
+        if (day !== currentDay) {
+          currentDay = day;
+          const label = day === today ? "Today" : when.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+          list.append(element("li", label, "day"));
+        }
+        const item = element("li", "", "bubble");
+        if (justAdded && i === entries.length - 1) item.classList.add("new");
+        const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        item.append(element("span", entry.text), element("time", time));
+        list.append(item);
+      });
+      recent.scrollTop = recent.scrollHeight;
+    }
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      input.focus();
       const text = input.value.trim();
       if (!text) return;
       try {
         addEntry(text);
-        input.value = "";
-        status.className = "";
-        status.textContent = "Logged ✓";
       } catch (e) {
-        status.className = "error";
-        status.textContent = "Could not save. Check that browser storage is allowed.";
+        showError("Could not save. Check that browser storage is allowed.");
+        return;
       }
+      input.value = "";
+      status.className = "sr-only";
+      status.textContent = "Logged";
+      render(true);
+      // Restart the tick animation
+      done.classList.remove("show");
+      void done.offsetWidth;
+      done.classList.add("show");
     });
 
-    input.addEventListener("input", function () { status.textContent = ""; });
+    render();
+    window.addEventListener("pageshow", function () { render(); });
+    window.addEventListener("storage", function () { render(); });
+    window.addEventListener("resize", function () { recent.scrollTop = recent.scrollHeight; });
   </script>
 </body>
 </html>
