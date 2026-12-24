@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="chat">
   <header>
@@ -33,11 +33,11 @@
   <p id="status" role="status"></p>
 
   <form id="form">
-    <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="send" autofocus>
+    <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=8"></script>
+  <script src="store.js?v=9"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -96,8 +96,15 @@
       recent.scrollTop = recent.scrollHeight;
     }
 
+    // The keyboard's Enter key does nothing; only the Send button sends
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") event.preventDefault();
+    });
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      if (event.submitter && event.submitter.type !== "submit") return;
+      if (!event.submitter) return;
       input.focus();
       const text = input.value.trim();
       if (!text) return;
