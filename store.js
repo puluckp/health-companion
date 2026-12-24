@@ -5,7 +5,7 @@
 // uploaded to the backend in the background.
 const KEY = "foodLog";
 const CODE_KEY = "foodLogAccessCode";
-const API_URL = "";   // paste your backend address here; leave empty to keep everything in this browser only
+const API_URL = "https://food-log-backend.puluckprakash.workers.dev";   // paste your backend address here; leave empty to keep everything in this browser only
 
 // ----- this browser's copy -----
 
