@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="chat">
   <header>
@@ -37,7 +37,7 @@
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=2"></script>
+  <script src="store.js?v=7"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -87,7 +87,10 @@
         const item = element("li", "", "bubble");
         if (justAdded && i === entries.length - 1) item.classList.add("new");
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-        item.append(element("span", entry.text), element("time", time));
+        const row = document.createElement("div");
+        row.className = "row";
+        row.append(element("span", entry.text), element("time", time));
+        item.append(row);
         list.append(item);
       });
       recent.scrollTop = recent.scrollHeight;
@@ -108,6 +111,7 @@
       status.className = "sr-only";
       status.textContent = "Logged";
       render(true);
+      sync(function () { render(); });
       // Restart the tick animation
       done.classList.remove("show");
       void done.offsetWidth;
@@ -115,6 +119,7 @@
     });
 
     render();
+    sync(function () { render(); });
     window.addEventListener("pageshow", function () { render(); });
     window.addEventListener("storage", function () { render(); });
     window.addEventListener("resize", function () { recent.scrollTop = recent.scrollHeight; });
