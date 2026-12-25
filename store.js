@@ -18,9 +18,10 @@ function saveEntries(entries) {
   localStorage.setItem(KEY, JSON.stringify(entries));
 }
 
-function addEntry(text) {
+function addEntry(text, at) {
   const entries = loadEntries();
-  entries.push({ text: text, at: new Date().toISOString() });   // no "sent" flag yet: not uploaded
+  entries.push({ text: text, at: at || new Date().toISOString() });   // no "sent" flag yet: not uploaded
+  entries.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });   // a backfilled entry goes where its time says
   saveEntries(entries);
 }
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body class="chat">
   <header>
@@ -32,12 +32,18 @@
   </div>
   <p id="status" role="status"></p>
 
+  <div id="when">
+    <button type="button" id="whenBtn" aria-label="Choose when you ate">When: now</button>
+    <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
+    <button type="button" id="whenReset" aria-label="Back to now" hidden>&times;</button>
+  </div>
+
   <form id="form">
     <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=9"></script>
+  <script src="store.js?v=11"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -96,6 +102,53 @@
       recent.scrollTop = recent.scrollHeight;
     }
 
+    // "When": defaults to now; tap to log something you ate earlier
+    const whenBtn = document.getElementById("whenBtn");
+    const whenInput = document.getElementById("whenInput");
+    const whenReset = document.getElementById("whenReset");
+    let picked = "";   // empty means now
+
+    function localValue(date) {
+      const p = function (n) { return String(n).padStart(2, "0"); };
+      return date.getFullYear() + "-" + p(date.getMonth() + 1) + "-" + p(date.getDate()) + "T" + p(date.getHours()) + ":" + p(date.getMinutes());
+    }
+
+    function showWhen() {
+      whenReset.hidden = !picked;
+      if (!picked) {
+        whenBtn.textContent = "When: now";
+        whenInput.hidden = true;
+        return;
+      }
+      whenBtn.textContent = new Date(picked).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
+    whenBtn.addEventListener("click", function () {
+      whenInput.max = localValue(new Date());
+      if (!whenInput.value) whenInput.value = picked || localValue(new Date());
+      whenInput.hidden = !whenInput.hidden;
+      if (!whenInput.hidden) whenInput.focus();
+    });
+    whenInput.addEventListener("change", function () {
+      picked = whenInput.value;
+      showWhen();
+    });
+    whenReset.addEventListener("click", function () {
+      picked = "";
+      whenInput.value = "";
+      showWhen();
+    });
+
+    // Picked time plus the current seconds, so two entries in one minute never share a timestamp
+    function entryTime() {
+      const now = new Date();
+      if (!picked) return now.toISOString();
+      const when = new Date(picked);
+      if (isNaN(when.getTime())) return now.toISOString();
+      when.setSeconds(now.getSeconds(), now.getMilliseconds());
+      return (when > now ? now : when).toISOString();
+    }
+
     // The keyboard's Enter key does nothing; only the Send button sends
     input.addEventListener("keydown", function (event) {
       if (event.key === "Enter") event.preventDefault();
@@ -109,12 +162,15 @@
       const text = input.value.trim();
       if (!text) return;
       try {
-        addEntry(text);
+        addEntry(text, entryTime());
       } catch (e) {
         showError("Could not save. Check that browser storage is allowed.");
         return;
       }
       input.value = "";
+      picked = "";
+      whenInput.value = "";
+      showWhen();
       status.className = "sr-only";
       status.textContent = "Logged";
       render(true);
