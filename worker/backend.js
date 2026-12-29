@@ -1,5 +1,6 @@
 // Food log backend: a Cloudflare Worker with a D1 database.
-// It stores your log entries, estimates calories on request, and lets you change an entry's time.
+// It stores your log entries, estimates calories on request (also before you eat, without saving),
+// and lets you change an entry's time.
 //
 // Settings (see worker/README.md):
 //   DB                 D1 database binding
@@ -209,7 +210,20 @@ export default {
       return reply(200, { items: items }, origin);
     }
 
-    if (["/entries", "/entries/time", "/estimate"].indexOf(path) === -1) return reply(404, { error: "not found" }, origin);
+    // Estimate calories for some text, without saving anything (check before you eat)
+    if (path === "/check" && request.method === "POST") {
+      if (!env.ANTHROPIC_API_KEY) return reply(501, { error: "calorie estimates are not set up on the backend" }, origin);
+      const body = await readJson(request);
+      const text = body && typeof body.text === "string" ? body.text.trim() : "";
+      if (!text || text.length > MAX_TEXT) return reply(400, { error: "text must be 1-" + MAX_TEXT + " characters" }, origin);
+      try {
+        return reply(200, { items: await estimate(env, text) }, origin);
+      } catch (e) {
+        return reply(502, { error: "could not estimate: " + e.message }, origin);
+      }
+    }
+
+    if (["/entries", "/entries/time", "/estimate", "/check"].indexOf(path) === -1) return reply(404, { error: "not found" }, origin);
     return reply(405, { error: "method not allowed" }, origin);
   },
 };

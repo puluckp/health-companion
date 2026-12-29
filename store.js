@@ -100,6 +100,11 @@ async function estimateEntry(at) {
   }
 }
 
+// Estimate calories for some text before eating it. Nothing is saved, here or on the backend.
+async function checkCalories(text) {
+  return (await api("/check", { method: "POST", body: JSON.stringify({ text: text }) })).items;
+}
+
 // Move an entry to another time. "picked" is a date and time as the phone's picker gives it.
 // The entry's time is also its identity, so the backend renames it first; only then does this browser.
 async function changeTime(at, picked) {

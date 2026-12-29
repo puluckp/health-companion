@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body class="chat">
   <header>
@@ -41,6 +41,16 @@
   </div>
   <p id="status" role="status"></p>
 
+  <div id="checkRow"><button type="button" id="checkOpen">Check calories before you eat</button></div>
+  <section id="check" aria-label="Check calories before eating" hidden>
+    <form id="checkForm">
+      <input id="checkText" type="text" placeholder="What are you about to eat?" aria-label="What are you about to eat?" autocomplete="off">
+      <button type="submit" id="checkGo" class="small primary">Check</button>
+      <button type="button" id="checkClose" class="small" aria-label="Close the check">&times;</button>
+    </form>
+    <div id="checkResult" aria-live="polite"></div>
+  </section>
+
   <form id="form">
     <div class="box">
       <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
@@ -53,8 +63,8 @@
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=16"></script>
-  <script src="entry-ui.js?v=16"></script>
+  <script src="store.js?v=18"></script>
+  <script src="entry-ui.js?v=18"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -126,6 +136,80 @@
       });
       recent.scrollTop = recent.scrollHeight;
     }
+
+    // Check calories before eating: nothing here is saved
+    const checkRow = document.getElementById("checkRow");
+    const checkPanel = document.getElementById("check");
+    const checkForm = document.getElementById("checkForm");
+    const checkText = document.getElementById("checkText");
+    const checkGo = document.getElementById("checkGo");
+    const checkResult = document.getElementById("checkResult");
+
+    function leftText(n) {
+      return n >= 0 ? numberText(n) + " left" : numberText(-n) + " over";
+    }
+
+    function showCheck(items) {
+      const sum = daySummary(loadEntries(), new Date());
+      let meal = 0;
+      checkResult.textContent = "";
+      items.forEach(function (item) {
+        meal += item.kcal;
+        const line = el("div", "", "calline");
+        line.append(el("span", item.food, "food"), el("span", item.kcal + " kcal", "kcal"));
+        checkResult.append(line);
+        if (item.note) checkResult.append(el("div", item.note, "note"));
+      });
+      const after = DAILY_TARGET - sum.kcal - meal;
+      const eatenPct = Math.min(100, sum.kcal / DAILY_TARGET * 100);
+      const mealPct = Math.min(100 - eatenPct, meal / DAILY_TARGET * 100);
+
+      const total = el("div", "", "calline mealtotal");
+      if (items.length > 1) total.append(el("span", "This meal"), el("span", numberText(meal) + " kcal", "kcal"));
+      else total.hidden = true;   // one food: its own line above is already the total
+      const bar = el("div", "", "bar");
+      const eaten = el("div", "", "seg eaten");
+      eaten.style.width = eatenPct + "%";
+      const planned = el("div", "", "seg meal" + (after < 0 ? " over" : ""));
+      planned.style.width = mealPct + "%";
+      bar.append(eaten, planned);
+      const balance = el("div", "", "balance" + (after < 0 ? " over" : ""));
+      balance.append(el("b", leftText(after)), document.createTextNode(" if you eat this \u00b7 now " + leftText(DAILY_TARGET - sum.kcal)));
+      checkResult.append(total, bar, balance);
+      if (sum.missing) {
+        checkResult.append(el("div", "Today has " + sum.missing + (sum.missing === 1 ? " entry" : " entries") + " not estimated yet, so these numbers run a bit low.", "note"));
+      }
+    }
+
+    document.getElementById("checkOpen").addEventListener("click", function () {
+      checkRow.hidden = true;
+      checkPanel.hidden = false;
+      checkText.focus();
+    });
+    document.getElementById("checkClose").addEventListener("click", function () {
+      checkPanel.hidden = true;
+      checkRow.hidden = false;
+      checkText.value = "";
+      checkResult.textContent = "";
+    });
+    checkText.addEventListener("input", function () { checkResult.textContent = ""; });
+    checkForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const text = checkText.value.trim();
+      if (!text) return;
+      checkGo.disabled = true;
+      checkGo.textContent = "Checking...";
+      checkResult.textContent = "";
+      checkCalories(text).then(function (items) {
+        if (checkText.value.trim() === text) showCheck(items);   // ignore an answer for text that has changed since
+      }).catch(function (error) {
+        checkResult.textContent = "";
+        checkResult.append(el("span", friendlyError(error), "calmsg"));
+      }).then(function () {
+        checkGo.disabled = false;
+        checkGo.textContent = "Check";
+      });
+    });
 
     // "When": defaults to now; tap to log something you ate earlier
     const whenBtn = document.getElementById("whenBtn");

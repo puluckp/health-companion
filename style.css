@@ -84,8 +84,27 @@ button.small.again, .chat button.small.again { margin-top: 8px; border-color: tr
 .chat header { margin-bottom: 20px; }
 
 /* The calorie total is one tappable line; the breakdown opens under it */
-button.calsum, .chat button.calsum { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: 0; border-radius: 0; padding: 4px 0 0; font: inherit; font-size: 14px; color: #222; cursor: pointer; text-align: left; }
+button.calsum, .chat button.calsum { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; background: none; border: 0; border-radius: 0; padding: 4px 0 0; font: inherit; font-size: 14px; color: #222; cursor: pointer; text-align: left; }
 button.calsum .kcal { font-weight: 600; font-size: 15px; }
 button.calsum .more { font-size: 12px; color: #888; }
 .caldetail { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; }
 .caldetail[hidden] { display: none; }
+
+/* Check calories before eating */
+#checkRow { margin: 0 0 12px; text-align: center; }
+.chat #checkRow button { font-size: 14px; padding: 8px 18px; border: 1px solid #ddd; border-radius: 18px; background: #fff; color: #333; }
+#check { text-align: left; background: #f7f7f7; border-radius: 18px; padding: 14px; margin: 0 0 12px; max-height: 45vh; overflow-y: auto; }
+#check[hidden], #checkRow[hidden] { display: none; }
+.chat #checkForm { align-items: center; gap: 8px; }
+.chat #checkForm > button { align-self: auto; min-height: 0; }
+.chat #checkText { padding: 10px 16px; font-size: 16px; border-radius: 20px; }
+#checkResult:not(:empty) { margin-top: 12px; font-size: 13px; color: #555; }
+#checkResult .calline.mealtotal { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 15px; font-weight: 600; color: #222; }
+#checkResult .bar { display: flex; height: 8px; background: #e6e6e6; border-radius: 4px; margin: 10px 0 8px; overflow: hidden; }
+#checkResult .seg.eaten { background: #2e7d32; }
+#checkResult .seg.meal { background: #f9a825; }
+#checkResult .seg.meal.over { background: #c62828; }
+#checkResult .balance { font-size: 14px; color: #222; }
+#checkResult .balance b { font-size: 18px; }
+#checkResult .balance.over, #checkResult .balance.over b { color: #c62828; }
+[hidden] { display: none !important; }
