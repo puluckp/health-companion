@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="chat">
   <header>
@@ -48,7 +48,7 @@
 
   <form id="form">
     <div class="box">
-      <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
+      <textarea id="food" rows="1" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" maxlength="500" autofocus></textarea>
       <div class="tools">
         <div id="when">
           <button type="button" id="whenBtn" class="chip" aria-label="Choose when you ate">When: now</button>
@@ -61,8 +61,8 @@
     </div>
   </form>
 
-  <script src="store.js?v=21"></script>
-  <script src="entry-ui.js?v=21"></script>
+  <script src="store.js?v=22"></script>
+  <script src="entry-ui.js?v=22"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -254,10 +254,12 @@
       return (when > now ? now : when).toISOString();
     }
 
-    // The keyboard's Enter key does nothing; only the Send button sends
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") event.preventDefault();
-    });
+    // Enter makes a new line; only the Send button sends. The box grows with the text.
+    function fitBox() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 140) + "px";
+    }
+    input.addEventListener("input", fitBox);
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -273,6 +275,7 @@
         return;
       }
       input.value = "";
+      fitBox();
       closeCheck();
       picked = "";
       whenInput.value = "";
