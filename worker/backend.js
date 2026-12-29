@@ -181,7 +181,9 @@ export default {
       const text = typeof body.text === "string" ? body.text.trim() : "";
       if (!text || text.length > MAX_TEXT) return reply(400, { error: "text must be 1-" + MAX_TEXT + " characters" }, origin);
       const at = typeof body.at === "string" && AT_FORMAT.test(body.at) ? body.at : new Date().toISOString();
-      await env.DB.prepare("INSERT OR IGNORE INTO entries (at, text) VALUES (?, ?)").bind(at, text).run();
+      // Calories may come along when they were already worked out by "Check calories"
+      const checked = cleanItems({ items: body.items });
+      await env.DB.prepare("INSERT OR IGNORE INTO entries (at, text, items) VALUES (?, ?, ?)").bind(at, text, checked ? JSON.stringify(checked) : null).run();
       return reply(201, { at: at }, origin);
     }
 

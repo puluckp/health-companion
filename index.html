@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="chat">
   <header>
@@ -61,8 +61,8 @@
     </div>
   </form>
 
-  <script src="store.js?v=22"></script>
-  <script src="entry-ui.js?v=22"></script>
+  <script src="store.js?v=23"></script>
+  <script src="entry-ui.js?v=23"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -149,6 +149,8 @@
       return n >= 0 ? numberText(n) + " left" : numberText(-n) + " over";
     }
 
+    let lastCheck = null;   // the latest finished check: { text, items }, reused if you send exactly that text
+
     function closeCheck() {
       checkPanel.hidden = true;
       checkResult.textContent = "";
@@ -201,7 +203,10 @@
       checkBtn.textContent = "Checking...";
       checkResult.append(el("span", "Working it out...", "calmsg"));
       checkCalories(text).then(function (items) {
-        if (input.value.trim() === text) showCheck(items);   // ignore an answer for text that has changed since
+        if (input.value.trim() === text) {   // ignore an answer for text that has changed since
+          lastCheck = { text: text, items: items };
+          showCheck(items);
+        }
       }).catch(function (error) {
         if (input.value.trim() !== text) return;
         checkResult.textContent = "";
@@ -269,7 +274,9 @@
       const text = input.value.trim();
       if (!text) return;
       try {
-        addEntry(text, entryTime());
+        // Sending exactly what you just checked keeps those calories, so there is nothing left to estimate
+        addEntry(text, entryTime(), lastCheck && lastCheck.text === text ? lastCheck.items : undefined);
+        lastCheck = null;
       } catch (e) {
         showError("Could not save. Check that browser storage is allowed.");
         return;

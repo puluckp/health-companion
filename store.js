@@ -20,9 +20,11 @@ function saveEntries(entries) {
   localStorage.setItem(KEY, JSON.stringify(entries));
 }
 
-function addEntry(text, at) {
+function addEntry(text, at, items) {
   const entries = loadEntries();
-  entries.push({ text: text, at: at || new Date().toISOString() });   // no "sent" flag yet: not uploaded
+  const entry = { text: text, at: at || new Date().toISOString() };   // no "sent" flag yet: not uploaded
+  if (items && items.length) entry.items = items;   // calories already worked out by "Check calories"
+  entries.push(entry);
   entries.sort(byTime);   // a backfilled entry goes where its time says
   saveEntries(entries);
 }
@@ -64,7 +66,7 @@ async function api(path, options) {
 // Upload entries typed on this device that the backend has not seen yet
 async function pushUnsent() {
   for (const entry of loadEntries().filter(function (e) { return !e.sent; })) {
-    await api("/entries", { method: "POST", body: JSON.stringify({ text: entry.text, at: entry.at }) });
+    await api("/entries", { method: "POST", body: JSON.stringify({ text: entry.text, at: entry.at, items: entry.items }) });
     const entries = loadEntries();
     const current = entries.find(function (e) { return e.at === entry.at; });
     if (current) {
