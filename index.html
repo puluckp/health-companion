@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="chat">
   <header>
@@ -41,30 +41,28 @@
   </div>
   <p id="status" role="status"></p>
 
-  <div id="checkRow"><button type="button" id="checkOpen">Check calories before you eat</button></div>
-  <section id="check" aria-label="Check calories before eating" hidden>
-    <form id="checkForm">
-      <input id="checkText" type="text" placeholder="What are you about to eat?" aria-label="What are you about to eat?" autocomplete="off">
-      <button type="submit" id="checkGo" class="small primary">Check</button>
-      <button type="button" id="checkClose" class="small" aria-label="Close the check">&times;</button>
-    </form>
+  <section id="check" aria-label="Calories check" hidden>
+    <div class="checkhead"><span>Calorie check <em>not saved</em></span><button type="button" id="checkClose" aria-label="Close the check">&times;</button></div>
     <div id="checkResult" aria-live="polite"></div>
   </section>
 
   <form id="form">
     <div class="box">
       <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
-      <div id="when">
-        <button type="button" id="whenBtn" aria-label="Choose when you ate">When: now</button>
-        <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
-        <button type="button" id="whenReset" aria-label="Back to now" hidden>&times;</button>
+      <div class="tools">
+        <div id="when">
+          <button type="button" id="whenBtn" class="chip" aria-label="Choose when you ate">When: now</button>
+          <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
+          <button type="button" id="whenReset" class="chip" aria-label="Back to now" hidden>&times;</button>
+        </div>
+        <button type="button" id="checkBtn" class="chip">Check calories</button>
+        <button type="submit" id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
     </div>
-    <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=20"></script>
-  <script src="entry-ui.js?v=20"></script>
+  <script src="store.js?v=21"></script>
+  <script src="entry-ui.js?v=21"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -132,26 +130,28 @@
           const label = day === today ? "Today" : when.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
           list.append(element("li", label, "day"));
         }
-        const item = element("li", "", "bubble");
+        const item = element("li", "", "entry");
         if (justAdded && i === entries.length - 1) item.classList.add("new");
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-        fillEntry(item, entry, function () { render(); }, time, false);
+        fillEntry(item, entry, function () { render(); }, time);
         list.append(item);
       });
       recent.scrollTop = (firstRender || justAdded || wasAtBottom) ? recent.scrollHeight : scrolledTo;
       firstRender = false;
     }
 
-    // Check calories before eating: nothing here is saved
-    const checkRow = document.getElementById("checkRow");
+    // Calorie check: uses the message box text, nothing here is saved
     const checkPanel = document.getElementById("check");
-    const checkForm = document.getElementById("checkForm");
-    const checkText = document.getElementById("checkText");
-    const checkGo = document.getElementById("checkGo");
+    const checkBtn = document.getElementById("checkBtn");
     const checkResult = document.getElementById("checkResult");
 
     function leftText(n) {
       return n >= 0 ? numberText(n) + " left" : numberText(-n) + " over";
+    }
+
+    function closeCheck() {
+      checkPanel.hidden = true;
+      checkResult.textContent = "";
     }
 
     function showCheck(items) {
@@ -186,33 +186,29 @@
       }
     }
 
-    document.getElementById("checkOpen").addEventListener("click", function () {
-      checkRow.hidden = true;
+    document.getElementById("checkClose").addEventListener("click", closeCheck);
+    input.addEventListener("input", closeCheck);
+    checkBtn.addEventListener("click", function () {
+      const text = input.value.trim();
       checkPanel.hidden = false;
-      checkText.focus();
-    });
-    document.getElementById("checkClose").addEventListener("click", function () {
-      checkPanel.hidden = true;
-      checkRow.hidden = false;
-      checkText.value = "";
       checkResult.textContent = "";
-    });
-    checkText.addEventListener("input", function () { checkResult.textContent = ""; });
-    checkForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-      const text = checkText.value.trim();
-      if (!text) return;
-      checkGo.disabled = true;
-      checkGo.textContent = "Checking...";
-      checkResult.textContent = "";
+      if (!text) {
+        checkResult.append(el("span", "Type what you are about to eat above, then tap Check calories.", "calmsg"));
+        input.focus();
+        return;
+      }
+      checkBtn.disabled = true;
+      checkBtn.textContent = "Checking...";
+      checkResult.append(el("span", "Working it out...", "calmsg"));
       checkCalories(text).then(function (items) {
-        if (checkText.value.trim() === text) showCheck(items);   // ignore an answer for text that has changed since
+        if (input.value.trim() === text) showCheck(items);   // ignore an answer for text that has changed since
       }).catch(function (error) {
+        if (input.value.trim() !== text) return;
         checkResult.textContent = "";
         checkResult.append(el("span", friendlyError(error), "calmsg"));
       }).then(function () {
-        checkGo.disabled = false;
-        checkGo.textContent = "Check";
+        checkBtn.disabled = false;
+        checkBtn.textContent = "Check calories";
       });
     });
 
@@ -277,6 +273,7 @@
         return;
       }
       input.value = "";
+      closeCheck();
       picked = "";
       whenInput.value = "";
       showWhen();

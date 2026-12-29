@@ -31,7 +31,8 @@ function friendlyError(error) {
 // Which entries have their calorie details open (kept across redraws)
 const openEntries = new Set();
 
-// The total (always visible, tap for the breakdown), or the button to get calories
+// The total (always visible, tap for the breakdown), or the button to get calories.
+// Its parts sit directly in the entry's grid: the total or button in the right column, the breakdown full width.
 function calorieBlock(entry, rerender) {
   const box = el("div", "", "cal");
   const hasItems = entry.items && entry.items.length;
@@ -54,7 +55,8 @@ function calorieBlock(entry, rerender) {
     const show = function (open) {
       detail.hidden = !open;
       head.setAttribute("aria-expanded", String(open));
-      more.textContent = open ? "Hide details \u25B4" : "Details \u25BE";
+      head.setAttribute("aria-label", numberText(total) + " kcal, " + (open ? "hide details" : "show details"));
+      more.textContent = open ? "\u25B4" : "\u25BE";
     };
     show(openEntries.has(entry.at));
     head.addEventListener("click", function () {
@@ -65,8 +67,8 @@ function calorieBlock(entry, rerender) {
     box.append(head, detail);
   }
 
-  const label = hasItems ? "Estimate again" : "Estimate calories";
-  const button = el("button", label, hasItems ? "small again" : "small");
+  const label = hasItems ? "Estimate again" : "Estimate";
+  const button = el("button", label, hasItems ? "small again" : "small estimate");
   button.type = "button";
   const message = el("span", "", "calmsg");
   button.addEventListener("click", function () {
@@ -79,7 +81,11 @@ function calorieBlock(entry, rerender) {
       message.textContent = friendlyError(error);
     });
   });
-  (hasItems ? detail : box).append(button, message);
+  if (hasItems) {
+    detail.append(button, message);
+  } else {
+    box.append(button, message);
+  }
   return box;
 }
 
@@ -143,9 +149,9 @@ function textEditor(entry, rerender, close) {
   return box;
 }
 
-// Fill one list item: time (tap to edit), text, calories
-function fillEntry(li, entry, rerender, timeText, timeFirst) {
-  const row = el("div", "", "row");
+// Fill one list item: time (tap to edit), words (tap to edit), calories
+function fillEntry(li, entry, rerender, timeText) {
+  li.classList.add("entry");
   const slot = el("div", "", "slot");
   const when = el("button", "", "tbtn");
   when.type = "button";
@@ -170,8 +176,7 @@ function fillEntry(li, entry, rerender, timeText, timeFirst) {
       textSlot.append(textEditor(entry, rerender, function () { textSlot.textContent = ""; }));
     }
   });
-  if (timeFirst) row.append(when, text); else row.append(text, when);
-  li.append(row, slot, textSlot, calorieBlock(entry, rerender));
+  li.append(when, text, calorieBlock(entry, rerender), slot, textSlot);
 }
 
 // Calories eaten on one day (a Date's calendar day), and how many entries have no estimate yet
