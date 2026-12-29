@@ -176,7 +176,11 @@ function fillEntry(li, entry, rerender, timeText) {
       textSlot.append(textEditor(entry, rerender, function () { textSlot.textContent = ""; }));
     }
   });
-  li.append(when, text, calorieBlock(entry, rerender), slot, textSlot);
+  // A self-contained card; the dot and line on its left make the list a timeline
+  const card = el("div", "", "card");
+  card.append(when, text, calorieBlock(entry, rerender), slot, textSlot);
+  li.classList.toggle("est", !!(entry.items && entry.items.length));
+  li.append(card);
 }
 
 // Calories eaten on one day (a Date's calendar day), and how many entries have no estimate yet

@@ -51,26 +51,32 @@ body.chat { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 @media (prefers-reduced-motion: reduce) { .chat li.new { animation: none; } #done.show { animation-duration: 1s; animation-timing-function: step-end; } }
 
 
-/* One entry: time, words, calories in a row; the breakdown and editors open underneath */
-li.entry { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; align-items: start; padding: 13px 0; border-bottom: 1px solid #eee; font-size: 15px; line-height: 1.4; }
-li.entry:last-child { border-bottom: 0; }
-li.entry > * { min-width: 0; }
-button.tbtn, .chat button.tbtn { background: none; color: #888; border: 0; border-radius: 0; padding: 2px 0 0; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+/* One entry: a card on a timeline. Time and calories on top, the words under them, the breakdown and editors underneath. */
+li.entry { position: relative; display: block; padding: 0 0 12px 28px; border: 0; font-size: 15px; line-height: 1.4; }
+li.entry::before { content: ""; position: absolute; left: 7px; top: 22px; bottom: -22px; width: 2px; background: #e8e8e8; }
+li.entry:last-child::before { display: none; }
+li.entry::after { content: ""; position: absolute; left: 2px; top: 17px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #d0d0d0; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8d8d8; }
+li.entry.est::after { background: #4a8a3f; box-shadow: 0 0 0 1px #b9d3b4; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-items: center; background: #fff; border: 1px solid #ececec; border-radius: 16px; padding: 11px 14px 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); text-align: left; }
+.card > * { min-width: 0; }
+.card > .tbtn { grid-column: 1; grid-row: 1; justify-self: start; }
+.card > .txtbtn { grid-column: 1 / -1; grid-row: 2; }
+.card .cal { display: contents; }
+button.tbtn, .chat button.tbtn { background: none; color: #888; border: 0; border-radius: 0; padding: 0; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 button.tbtn time { color: #888; font-size: 13px; }
 button.txtbtn span { white-space: pre-wrap; }
 button.txtbtn, .chat button.txtbtn { background: none; color: inherit; border: 0; border-radius: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.entry .cal { display: contents; }
-button.calsum, .chat button.calsum { grid-column: 3; justify-self: end; display: flex; align-items: baseline; gap: 5px; background: none; border: 0; border-radius: 0; padding: 0; font: inherit; color: #222; cursor: pointer; white-space: nowrap; }
+button.calsum, .chat button.calsum { grid-column: 2; grid-row: 1; justify-self: end; display: flex; align-items: baseline; gap: 5px; background: none; border: 0; border-radius: 0; padding: 0; font: inherit; color: #222; cursor: pointer; white-space: nowrap; }
 button.calsum .kcal { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 button.calsum .more { font-size: 11px; color: #999; }
 button.small, .chat button.small { font-size: 12px; padding: 6px 12px; border: 1px solid #ddd; border-radius: 14px; background: #fff; color: #555; cursor: pointer; }
-button.small.estimate, .chat button.small.estimate { grid-column: 3; justify-self: end; }
+button.small.estimate, .chat button.small.estimate { grid-column: 2; grid-row: 1; justify-self: end; }
 button.small.primary, .chat button.small.primary { background: #222; color: #fff; border-color: #222; }
 button.small:disabled { opacity: .6; cursor: default; }
-.entry .calmsg { grid-column: 2 / -1; order: 2; margin: 0; }
-.entry .caldetail { grid-column: 1 / -1; order: 2; margin: 0; padding: 10px 12px; background: #f7f7f7; border-radius: 12px; font-size: 13px; color: #555; }
-.entry .slot { grid-column: 1 / -1; order: 1; }
-.entry .slot:empty { display: none; }
+.card .calmsg { grid-column: 1 / -1; order: 2; margin: 0; }
+.card .caldetail { grid-column: 1 / -1; order: 2; margin: 0; padding: 10px 12px; background: #f7f7f7; border-radius: 12px; font-size: 13px; color: #555; }
+.card .slot { grid-column: 1 / -1; order: 1; }
+.card .slot:empty { display: none; }
 .caldetail[hidden] { display: none; }
 .calline { display: flex; justify-content: space-between; gap: 16px; }
 .calline .kcal { white-space: nowrap; font-variant-numeric: tabular-nums; color: #222; }
