@@ -60,6 +60,8 @@ button.tbtn, .chat button.tbtn { background: none; color: inherit; border: 0; bo
 button.tbtn time { border-bottom: 1px dotted #bbb; }
 button.small, .chat button.small { font-size: 12px; padding: 6px 12px; border: 1px solid #ddd; border-radius: 14px; background: #fff; color: #555; cursor: pointer; }
 button.small.primary, .chat button.small.primary { background: #222; color: #fff; border-color: #222; }
+button.txtbtn, .chat button.txtbtn { background: none; color: inherit; border: 0; border-radius: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.editor textarea { flex-basis: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 12px; resize: vertical; }
 button.small:disabled { opacity: .6; cursor: default; }
 .cal { font-size: 13px; color: #555; margin-top: 2px; }
 .calline { display: flex; justify-content: space-between; gap: 16px; }

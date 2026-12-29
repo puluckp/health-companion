@@ -143,6 +143,21 @@ async function changeTime(at, picked) {
   }
 }
 
+// Change the words of one entry. Its old calorie estimate is dropped, because it no longer fits.
+async function changeText(at, newText) {
+  const text = String(newText || "").trim();
+  if (!text) throw new Error("empty");
+  if (text.length > 500) throw new Error("too long");
+  const entries = loadEntries();
+  const current = entries.find(function (e) { return e.at === at; });
+  if (!current) throw new Error("gone");
+  if (current.text === text) return;
+  if (current.sent) await api("/entries/text", { method: "POST", body: JSON.stringify({ at: at, text: text }) });
+  current.text = text;
+  delete current.items;
+  saveEntries(entries);
+}
+
 let syncing = null;
 let syncAgain = false;
 

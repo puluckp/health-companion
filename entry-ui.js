@@ -19,6 +19,9 @@ function friendlyError(error) {
   if (m === "backend 404") return "The backend has not been updated yet.";
   if (m === "backend 502") return "Could not estimate. Try again.";
   if (m === "wrong access code" || m === "no access code") return "Access code needed. Reload and enter it.";
+  if (m === "empty") return "Write something first.";
+  if (m === "too long") return "Keep it under 500 characters.";
+  if (m === "gone") return "That entry is no longer here. Reload.";
   if (m === "future") return "Pick a time that has already passed.";
   if (m === "bad time") return "Pick a date and time first.";
   if (m === "time taken") return "Another entry has that exact time. Try a minute earlier.";
@@ -109,6 +112,37 @@ function timeEditor(entry, rerender, close) {
   return box;
 }
 
+// Small editor to change what an entry says
+function textEditor(entry, rerender, close) {
+  const box = el("div", "", "editor");
+  const input = document.createElement("textarea");
+  input.rows = 3;
+  input.maxLength = 500;
+  input.value = entry.text;
+  input.setAttribute("aria-label", "What this entry says");
+  const save = el("button", "Save", "small primary");
+  save.type = "button";
+  const cancel = el("button", "Cancel", "small");
+  cancel.type = "button";
+  const message = el("span", "", "calmsg");
+  if (entry.items && entry.items.length) message.textContent = "Saving a change clears the calorie estimate.";
+  cancel.addEventListener("click", close);
+  save.addEventListener("click", function () {
+    save.disabled = true;
+    message.textContent = "";
+    changeText(entry.at, input.value).then(function () {
+      close();
+      rerender();
+    }).catch(function (error) {
+      save.disabled = false;
+      message.textContent = friendlyError(error);
+    });
+  });
+  box.append(input, save, cancel, message);
+  setTimeout(function () { input.focus(); }, 0);
+  return box;
+}
+
 // Fill one list item: time (tap to edit), text, calories
 function fillEntry(li, entry, rerender, timeText, timeFirst) {
   const row = el("div", "", "row");
@@ -124,9 +158,20 @@ function fillEntry(li, entry, rerender, timeText, timeFirst) {
       slot.append(timeEditor(entry, rerender, function () { slot.textContent = ""; }));
     }
   });
-  const text = el("span", entry.text);
+  const textSlot = el("div", "", "slot");
+  const text = el("button", "", "txtbtn");
+  text.type = "button";
+  text.setAttribute("aria-label", "Edit this entry");
+  text.append(el("span", entry.text));
+  text.addEventListener("click", function () {
+    if (textSlot.firstChild) {
+      textSlot.textContent = "";
+    } else {
+      textSlot.append(textEditor(entry, rerender, function () { textSlot.textContent = ""; }));
+    }
+  });
   if (timeFirst) row.append(when, text); else row.append(text, when);
-  li.append(row, slot, calorieBlock(entry, rerender));
+  li.append(row, slot, textSlot, calorieBlock(entry, rerender));
 }
 
 // Calories eaten on one day (a Date's calendar day), and how many entries have no estimate yet

@@ -205,6 +205,21 @@ export default {
       return reply(200, { at: body.newAt }, origin);
     }
 
+    // Change what one entry says. The old calorie estimate no longer fits, so it is cleared.
+    if (path === "/entries/text" && request.method === "POST") {
+      const body = await readJson(request);
+      const text = body && typeof body.text === "string" ? body.text.trim() : "";
+      if (!body || typeof body.at !== "string" || !text || text.length > MAX_TEXT) {
+        return reply(400, { error: "need at and text of 1-" + MAX_TEXT + " characters" }, origin);
+      }
+      const result = await env.DB.prepare("UPDATE entries SET text = ?, items = NULL WHERE at = ? AND text <> ?").bind(text, body.at, text).run();
+      if (!result.meta || result.meta.changes === 0) {
+        const same = await env.DB.prepare("SELECT 1 AS found FROM entries WHERE at = ?").bind(body.at).first();
+        if (!same) return reply(404, { error: "no such entry" }, origin);
+      }
+      return reply(200, { at: body.at }, origin);
+    }
+
     // Estimate calories for one entry, and keep the answer with it
     if (path === "/estimate" && request.method === "POST") {
       if (!env.ANTHROPIC_API_KEY) return reply(501, { error: "calorie estimates are not set up on the backend" }, origin);
@@ -235,7 +250,7 @@ export default {
       }
     }
 
-    if (["/entries", "/entries/time", "/estimate", "/check"].indexOf(path) === -1) return reply(404, { error: "not found" }, origin);
+    if (["/entries", "/entries/time", "/entries/text", "/estimate", "/check"].indexOf(path) === -1) return reply(404, { error: "not found" }, origin);
     return reply(405, { error: "method not allowed" }, origin);
   },
 };
