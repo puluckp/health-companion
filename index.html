@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="chat">
   <header>
@@ -30,6 +30,8 @@
     <div class="bar"><div id="fill"></div></div>
     <div class="hint" id="hint"></div>
   </section>
+
+  <nav id="days" aria-label="Pick a day"></nav>
 
   <main id="recent">
     <ul id="list"></ul>
@@ -60,10 +62,11 @@
     </div>
   </form>
 
-  <script src="store.js?v=24"></script>
-  <script src="entry-ui.js?v=24"></script>
+  <script src="store.js?v=25"></script>
+  <script src="entry-ui.js?v=25"></script>
   <script>
-    const RECENT = 10;
+    const DAYS_BACK = 3;   // today plus the three days before
+    let dayOffset = 0;     // 0 = today, 1 = yesterday, ...
     const form = document.getElementById("form");
     const input = document.getElementById("food");
     const status = document.getElementById("status");
@@ -98,10 +101,42 @@
         + (sum.missing ? " \u00b7 " + sum.missing + (sum.missing === 1 ? " entry" : " entries") + " not estimated yet" : "");
     }
 
-    // Oldest at the top, newest just above the input, like a chat
-    let firstRender = true;
+    function dayFor(offset) {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    }
+
+    function dayName(offset) {
+      if (offset === 0) return "Today";
+      if (offset === 1) return "Yesterday";
+      return dayFor(offset).toLocaleDateString("en-IN", { weekday: "short", day: "numeric" });
+    }
+
+    // One pill per day with that day's calories above it
+    function renderDays(all) {
+      const nav = document.getElementById("days");
+      nav.textContent = "";
+      for (let offset = DAYS_BACK; offset >= 0; offset--) {
+        const sum = daySummary(all, dayFor(offset));
+        const col = element("div", "", "daycol");
+        const total = element("span", sum.estimated || sum.missing ? numberText(sum.kcal) + (sum.missing ? "+" : "") : "\u2013", "dtot");
+        const pill = element("button", dayName(offset), "daypill" + (offset === dayOffset ? " on" : ""));
+        pill.type = "button";
+        pill.setAttribute("aria-pressed", String(offset === dayOffset));
+        pill.setAttribute("aria-label", dayName(offset) + (sum.estimated ? ", " + numberText(sum.kcal) + " kcal" : ""));
+        pill.addEventListener("click", function () {
+          dayOffset = offset;
+          render();
+        });
+        col.append(total, pill);
+        nav.append(col);
+      }
+    }
+
+    // The chosen day's entries: oldest at the top, newest just above the input, like a chat
+    let shownDay = null;
     function render(justAdded) {
-      // Stay where you are scrolled, unless you were already at the bottom or just added an entry
+      // Stay where you are scrolled, unless you were already at the bottom, just added an entry or changed day
       const wasAtBottom = recent.scrollHeight - recent.scrollTop - recent.clientHeight < 40;
       const scrolledTo = recent.scrollTop;
       list.textContent = "";
@@ -109,34 +144,29 @@
       try {
         const all = loadEntries();
         renderToday(all);
-        entries = all.slice(-RECENT);
+        renderDays(all);
+        const key = dayFor(dayOffset).toDateString();
+        entries = all.filter(function (entry) { return new Date(entry.at).toDateString() === key; });
       } catch (e) {
         showError("Could not read the saved log.");
         return;
       }
+      const newDay = shownDay !== dayOffset;
+      shownDay = dayOffset;
       if (!entries.length) {
-        list.append(element("li", "Nothing logged yet.", "empty"));
+        list.append(element("li", dayOffset === 0 ? "Nothing logged today yet." : "Nothing logged on " + dayName(dayOffset) + ".", "empty"));
         return;
       }
 
-      const today = new Date().toDateString();
-      let currentDay;
       entries.forEach(function (entry, i) {
         const when = new Date(entry.at);
-        const day = when.toDateString();
-        if (day !== currentDay) {
-          currentDay = day;
-          const label = day === today ? "Today" : when.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-          list.append(element("li", label, "day"));
-        }
         const item = element("li", "", "entry");
         if (justAdded && i === entries.length - 1) item.classList.add("new");
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
         fillEntry(item, entry, function () { render(); }, time);
         list.append(item);
       });
-      recent.scrollTop = (firstRender || justAdded || wasAtBottom) ? recent.scrollHeight : scrolledTo;
-      firstRender = false;
+      recent.scrollTop = (newDay || justAdded || wasAtBottom) ? recent.scrollHeight : scrolledTo;
     }
 
     // Calorie check: uses the message box text, nothing here is saved
@@ -271,7 +301,12 @@
       if (!text) return;
       try {
         // Sending exactly what you just checked keeps those calories, so there is nothing left to estimate
-        addEntry(text, entryTime(), lastCheck && lastCheck.text === text ? lastCheck.items : undefined);
+        const at = entryTime();
+        addEntry(text, at, lastCheck && lastCheck.text === text ? lastCheck.items : undefined);
+        // Show the day the entry landed on, if it is one of the pills
+        for (let offset = 0; offset <= DAYS_BACK; offset++) {
+          if (new Date(at).toDateString() === dayFor(offset).toDateString()) dayOffset = offset;
+        }
         lastCheck = null;
       } catch (e) {
         showError("Could not save. Check that browser storage is allowed.");
