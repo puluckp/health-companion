@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="chat">
   <header>
@@ -51,8 +51,7 @@
       <textarea id="food" rows="1" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" maxlength="500" autofocus></textarea>
       <div class="tools">
         <div id="when">
-          <button type="button" id="whenBtn" class="chip" aria-label="Choose when you ate">When: now</button>
-          <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
+          <span id="whenChip" class="chip"><span id="whenBtn">When: now</span><input type="datetime-local" id="whenInput" aria-label="When you ate"></span>
           <button type="button" id="whenReset" class="chip" aria-label="Back to now" hidden>&times;</button>
         </div>
         <button type="button" id="checkBtn" class="chip">Check calories</button>
@@ -61,8 +60,8 @@
     </div>
   </form>
 
-  <script src="store.js?v=23"></script>
-  <script src="entry-ui.js?v=23"></script>
+  <script src="store.js?v=24"></script>
+  <script src="entry-ui.js?v=24"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -225,19 +224,16 @@
 
     function showWhen() {
       whenReset.hidden = !picked;
-      if (!picked) {
-        whenBtn.textContent = "When: now";
-        whenInput.hidden = true;
-        return;
-      }
-      whenBtn.textContent = new Date(picked).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      whenBtn.textContent = picked
+        ? new Date(picked).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+        : "When: now";
     }
 
-    whenBtn.addEventListener("click", function () {
+    // The date picker sits invisibly on top of the chip, so one tap opens the phone's own picker
+    whenInput.addEventListener("focus", function () { whenInput.max = localValue(new Date()); });
+    whenInput.addEventListener("click", function () {
       whenInput.max = localValue(new Date());
-      if (!whenInput.value) whenInput.value = picked || localValue(new Date());
-      whenInput.hidden = !whenInput.hidden;
-      if (!whenInput.hidden) whenInput.focus();
+      try { if (whenInput.showPicker) whenInput.showPicker(); } catch (e) { /* the phone shows its own picker anyway */ }
     });
     whenInput.addEventListener("change", function () {
       picked = whenInput.value;
