@@ -111,7 +111,7 @@ function cleanItems(parsed) {
   return items.length ? items : null;
 }
 
-async function estimate(env, text) {
+async function askModel(env, text) {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -121,7 +121,7 @@ async function estimate(env, text) {
     },
     body: JSON.stringify({
       model: env.MODEL || DEFAULT_MODEL,
-      max_tokens: 600,
+      max_tokens: 2000,
       system: PROMPT,
       messages: [{ role: "user", content: text }],
     }),
@@ -132,10 +132,22 @@ async function estimate(env, text) {
   const answer = block ? block.text : "";
   const start = answer.indexOf("{");
   const end = answer.lastIndexOf("}");
-  if (start === -1 || end <= start) throw new Error("model gave no JSON");
-  const items = cleanItems(JSON.parse(answer.slice(start, end + 1)));
+  if (start === -1 || end <= start) throw new Error("model gave no JSON" + (data.stop_reason === "max_tokens" ? " (cut off)" : ""));
+  let parsed;
+  try { parsed = JSON.parse(answer.slice(start, end + 1)); } catch (e) { throw new Error("model gave broken JSON"); }
+  const items = cleanItems(parsed);
   if (!items) throw new Error("model gave no usable items");
   return items;
+}
+
+// Ask once more if the first answer is unusable (a model hiccup, not a bad key)
+async function estimate(env, text) {
+  try {
+    return await askModel(env, text);
+  } catch (e) {
+    if (/^model [0-9]/.test(e.message) && !/^model (429|5)/.test(e.message)) throw e;
+    return await askModel(env, text);
+  }
 }
 
 export default {
