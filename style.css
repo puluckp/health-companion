@@ -65,7 +65,6 @@ button.small:disabled { opacity: .6; cursor: default; }
 .calline { display: flex; justify-content: space-between; gap: 16px; }
 .calline .kcal { white-space: nowrap; font-variant-numeric: tabular-nums; color: #222; }
 .cal .note { font-size: 12px; color: #888; margin: 0 0 6px; }
-.calline.total { border-top: 1px solid #ddd; margin-top: 6px; padding-top: 6px; font-weight: 600; }
 .calmsg { font-size: 12px; color: #c62828; margin-left: 8px; }
 .editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
 .editor input, .chat .editor input { flex: none; width: auto; font-size: 16px; padding: 6px 10px; border-radius: 12px; }
@@ -83,3 +82,10 @@ button.small.again, .chat button.small.again { margin-top: 8px; border-color: tr
 #today #fill.over { background: #c62828; }
 #today .hint { font-size: 12px; color: #888; }
 .chat header { margin-bottom: 20px; }
+
+/* The calorie total is one tappable line; the breakdown opens under it */
+button.calsum, .chat button.calsum { display: flex; justify-content: space-between; align-items: baseline; width: 100%; background: none; border: 0; border-radius: 0; padding: 4px 0 0; font: inherit; font-size: 14px; color: #222; cursor: pointer; text-align: left; }
+button.calsum .kcal { font-weight: 600; font-size: 15px; }
+button.calsum .more { font-size: 12px; color: #888; }
+.caldetail { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; }
+.caldetail[hidden] { display: none; }

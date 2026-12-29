@@ -25,25 +25,43 @@ function friendlyError(error) {
   return "No connection. Try again.";
 }
 
-// Calorie lines for an entry, or the button to get them
+// Which entries have their calorie details open (kept across redraws)
+const openEntries = new Set();
+
+// The total (always visible, tap for the breakdown), or the button to get calories
 function calorieBlock(entry, rerender) {
   const box = el("div", "", "cal");
   const hasItems = entry.items && entry.items.length;
+  const detail = el("div", "", "caldetail");
+
   if (hasItems) {
     let total = 0;
     entry.items.forEach(function (item) {
       total += item.kcal;
       const line = el("div", "", "calline");
       line.append(el("span", item.food, "food"), el("span", item.kcal + " kcal", "kcal"));
-      box.append(line);
-      if (item.note) box.append(el("div", item.note, "note"));
+      detail.append(line);
+      if (item.note) detail.append(el("div", item.note, "note"));
     });
-    if (entry.items.length > 1) {
-      const line = el("div", "", "calline total");
-      line.append(el("span", "Total"), el("span", total + " kcal", "kcal"));
-      box.append(line);
-    }
+
+    const head = el("button", "", "calsum");
+    head.type = "button";
+    const more = el("span", "", "more");
+    head.append(el("span", numberText(total) + " kcal", "kcal"), more);
+    const show = function (open) {
+      detail.hidden = !open;
+      head.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? "Hide details \u25B4" : "Details \u25BE";
+    };
+    show(openEntries.has(entry.at));
+    head.addEventListener("click", function () {
+      const open = detail.hidden;
+      if (open) openEntries.add(entry.at); else openEntries.delete(entry.at);
+      show(open);
+    });
+    box.append(head, detail);
   }
+
   const label = hasItems ? "Estimate again" : "Estimate calories";
   const button = el("button", label, hasItems ? "small again" : "small");
   button.type = "button";
@@ -58,7 +76,7 @@ function calorieBlock(entry, rerender) {
       message.textContent = friendlyError(error);
     });
   });
-  box.append(button, message);
+  (hasItems ? detail : box).append(button, message);
   return box;
 }
 
