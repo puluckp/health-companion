@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Food Log - History</title>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <h1>Food log</h1>
   <div id="log"></div>
   <a href="index.html">&larr; Back</a>
 
-  <script src="store.js?v=18"></script>
-  <script src="entry-ui.js?v=18"></script>
+  <script src="store.js?v=19"></script>
+  <script src="entry-ui.js?v=19"></script>
   <script>
     const log = document.getElementById("log");
 
@@ -23,6 +23,7 @@
     }
 
     function render() {
+      const scrolledTo = window.scrollY;   // redrawing the list must not throw you back to the top
       log.textContent = "";
       let entries;
       try {
@@ -62,6 +63,7 @@
         fillEntry(item, entry, render, time, true);
         list.append(item);
       });
+      window.scrollTo(0, scrolledTo);
     }
 
     render();

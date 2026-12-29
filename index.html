@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="chat">
   <header>
@@ -63,8 +63,8 @@
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=18"></script>
-  <script src="entry-ui.js?v=18"></script>
+  <script src="store.js?v=19"></script>
+  <script src="entry-ui.js?v=19"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -102,7 +102,11 @@
     }
 
     // Oldest at the top, newest just above the input, like a chat
+    let firstRender = true;
     function render(justAdded) {
+      // Stay where you are scrolled, unless you were already at the bottom or just added an entry
+      const wasAtBottom = recent.scrollHeight - recent.scrollTop - recent.clientHeight < 40;
+      const scrolledTo = recent.scrollTop;
       list.textContent = "";
       let entries;
       try {
@@ -134,7 +138,8 @@
         fillEntry(item, entry, function () { render(); }, time, false);
         list.append(item);
       });
-      recent.scrollTop = recent.scrollHeight;
+      recent.scrollTop = (firstRender || justAdded || wasAtBottom) ? recent.scrollHeight : scrolledTo;
+      firstRender = false;
     }
 
     // Check calories before eating: nothing here is saved
