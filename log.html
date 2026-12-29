@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Food Log - History</title>
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <h1>Food log</h1>
   <div id="log"></div>
   <a href="index.html">&larr; Back</a>
 
-  <script src="store.js?v=14"></script>
-  <script src="entry-ui.js?v=14"></script>
+  <script src="store.js?v=15"></script>
+  <script src="entry-ui.js?v=15"></script>
   <script>
     const log = document.getElementById("log");
 
@@ -37,6 +37,11 @@
       }
 
       let currentDay, list;
+      const sums = {};
+      entries.forEach(function (entry) {
+        const key = new Date(entry.at).toDateString();
+        if (!sums[key]) sums[key] = daySummary(entries, new Date(entry.at));
+      });
       // Newest day and newest entry first
       entries.slice().reverse().forEach(function (entry) {
         const when = new Date(entry.at);
@@ -44,7 +49,13 @@
         if (day !== currentDay) {
           currentDay = day;
           list = document.createElement("ul");
-          log.append(element("h2", day), list);
+          const heading = element("h2", "");
+          const sum = sums[when.toDateString()];
+          heading.append(element("span", day));
+          if (sum.estimated) {
+            heading.append(element("span", numberText(sum.kcal) + " kcal" + (sum.missing ? " \u00b7 " + sum.missing + " not estimated" : "")));
+          }
+          log.append(heading, list);
         }
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
         const item = document.createElement("li");

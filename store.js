@@ -7,6 +7,8 @@ const KEY = "foodLog";
 const CODE_KEY = "foodLogAccessCode";
 const API_URL = "https://food-log-backend.puluckprakash.workers.dev";   // paste your backend address here; leave empty to keep everything in this browser only
 
+const DAILY_TARGET = 1900;   // kcal per day, shown on the home page
+
 // ----- this browser's copy -----
 
 function loadEntries() {

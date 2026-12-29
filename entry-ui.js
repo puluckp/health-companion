@@ -110,3 +110,23 @@ function fillEntry(li, entry, rerender, timeText, timeFirst) {
   if (timeFirst) row.append(when, text); else row.append(text, when);
   li.append(row, slot, calorieBlock(entry, rerender));
 }
+
+// Calories eaten on one day (a Date's calendar day), and how many entries have no estimate yet
+function daySummary(entries, day) {
+  const key = day.toDateString();
+  let kcal = 0, estimated = 0, missing = 0;
+  entries.forEach(function (entry) {
+    if (new Date(entry.at).toDateString() !== key) return;
+    if (entry.items && entry.items.length) {
+      estimated++;
+      entry.items.forEach(function (item) { kcal += item.kcal; });
+    } else {
+      missing++;
+    }
+  });
+  return { kcal: kcal, estimated: estimated, missing: missing };
+}
+
+function numberText(n) {
+  return Math.round(n).toLocaleString("en-IN");
+}

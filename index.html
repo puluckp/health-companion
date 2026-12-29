@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body class="chat">
   <header>
@@ -21,6 +21,15 @@
     </g>
   </svg>
   </header>
+
+  <section id="today" aria-label="Today's calories">
+    <div class="figures">
+      <span><b id="eaten">0</b> eaten</span>
+      <span id="leftBox"><b id="left">0</b> <span id="leftWord">left</span></span>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="hint" id="hint"></div>
+  </section>
 
   <main id="recent">
     <ul id="list"></ul>
@@ -44,8 +53,8 @@
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=14"></script>
-  <script src="entry-ui.js?v=14"></script>
+  <script src="store.js?v=15"></script>
+  <script src="entry-ui.js?v=15"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -67,12 +76,29 @@
       status.textContent = message;
     }
 
+    // Today's total, and what is left of the daily target
+    function renderToday(entries) {
+      const sum = daySummary(entries, new Date());
+      const left = DAILY_TARGET - sum.kcal;
+      document.getElementById("eaten").textContent = numberText(sum.kcal);
+      document.getElementById("left").textContent = numberText(Math.abs(left));
+      document.getElementById("leftWord").textContent = left < 0 ? "over" : "left";
+      document.getElementById("leftBox").className = left < 0 ? "over" : "";
+      const fill = document.getElementById("fill");
+      fill.style.width = Math.min(100, Math.round(sum.kcal / DAILY_TARGET * 100)) + "%";
+      fill.className = left < 0 ? "over" : "";
+      document.getElementById("hint").textContent = "of " + numberText(DAILY_TARGET) + " kcal"
+        + (sum.missing ? " \u00b7 " + sum.missing + (sum.missing === 1 ? " entry" : " entries") + " not estimated yet" : "");
+    }
+
     // Oldest at the top, newest just above the input, like a chat
     function render(justAdded) {
       list.textContent = "";
       let entries;
       try {
-        entries = loadEntries().slice(-RECENT);
+        const all = loadEntries();
+        renderToday(all);
+        entries = all.slice(-RECENT);
       } catch (e) {
         showError("Could not read the saved log.");
         return;
