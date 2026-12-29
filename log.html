@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Food Log - History</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <h1>Food log</h1>
   <div id="log"></div>
   <a href="index.html">&larr; Back</a>
 
-  <script src="store.js?v=11"></script>
+  <script src="store.js?v=13"></script>
+  <script src="entry-ui.js?v=13"></script>
   <script>
     const log = document.getElementById("log");
 
@@ -47,10 +48,7 @@
         }
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
         const item = document.createElement("li");
-        const row = document.createElement("div");
-        row.className = "row";
-        row.append(element("time", time), element("span", entry.text));
-        item.append(row);
+        fillEntry(item, entry, render, time, true);
         list.append(item);
       });
     }

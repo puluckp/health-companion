@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="chat">
   <header>
@@ -32,18 +32,20 @@
   </div>
   <p id="status" role="status"></p>
 
-  <div id="when">
-    <button type="button" id="whenBtn" aria-label="Choose when you ate">When: now</button>
-    <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
-    <button type="button" id="whenReset" aria-label="Back to now" hidden>&times;</button>
-  </div>
-
   <form id="form">
-    <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
+    <div class="box">
+      <input id="food" type="text" placeholder="What did you eat?" aria-label="What did you eat?" autocomplete="off" enterkeyhint="enter" autofocus>
+      <div id="when">
+        <button type="button" id="whenBtn" aria-label="Choose when you ate">When: now</button>
+        <input type="datetime-local" id="whenInput" aria-label="When you ate" hidden>
+        <button type="button" id="whenReset" aria-label="Back to now" hidden>&times;</button>
+      </div>
+    </div>
     <button type="submit">Send</button>
   </form>
 
-  <script src="store.js?v=11"></script>
+  <script src="store.js?v=13"></script>
+  <script src="entry-ui.js?v=13"></script>
   <script>
     const RECENT = 10;
     const form = document.getElementById("form");
@@ -93,10 +95,7 @@
         const item = element("li", "", "bubble");
         if (justAdded && i === entries.length - 1) item.classList.add("new");
         const time = when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-        const row = document.createElement("div");
-        row.className = "row";
-        row.append(element("span", entry.text), element("time", time));
-        item.append(row);
+        fillEntry(item, entry, function () { render(); }, time, false);
         list.append(item);
       });
       recent.scrollTop = recent.scrollHeight;
@@ -107,11 +106,6 @@
     const whenInput = document.getElementById("whenInput");
     const whenReset = document.getElementById("whenReset");
     let picked = "";   // empty means now
-
-    function localValue(date) {
-      const p = function (n) { return String(n).padStart(2, "0"); };
-      return date.getFullYear() + "-" + p(date.getMonth() + 1) + "-" + p(date.getDate()) + "T" + p(date.getHours()) + ":" + p(date.getMinutes());
-    }
 
     function showWhen() {
       whenReset.hidden = !picked;

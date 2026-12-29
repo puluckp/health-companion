@@ -26,13 +26,19 @@ body.chat { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 .chat li.day, .chat li.empty { text-align: center; color: #888; font-size: 12px; padding: 0; margin: 20px 0 12px; }
 .chat li.new { animation: rise .35s ease-out; }
 .chat a.all { margin: 20px 0 24px; font-size: 14px; }
-.chat form { display: flex; gap: 12px; }
+.chat form { display: flex; align-items: flex-end; gap: 12px; }
 .chat input { flex: 1; min-width: 0; border-radius: 26px; padding: 16px 22px; }
 .chat button { font-size: 16px; padding: 0 28px; border: 0; border-radius: 26px; background: #222; color: #fff; cursor: pointer; }
-#when { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin: 0 0 12px; }
-.chat #when button { font-size: 14px; white-space: nowrap; padding: 8px 16px; border: 1px solid #ddd; border-radius: 18px; background: #fff; color: #555; }
-.chat #when #whenReset { padding: 8px 12px; }
-.chat #when input { flex: none; width: auto; font-size: 16px; padding: 7px 12px; border-radius: 14px; }
+.chat form > button { align-self: stretch; min-height: 56px; }
+
+/* The message box: text, and the "When" choice underneath, inside one border */
+.box { flex: 1; min-width: 0; border: 1px solid #bbb; border-radius: 26px; padding: 6px 8px 12px; text-align: left; background: #fff; }
+.box:focus-within { border-color: #666; }
+.chat .box input#food { border: 0; outline: 0; border-radius: 0; background: transparent; width: 100%; padding: 12px 14px; }
+#when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 8px; }
+.chat #when button { font-size: 13px; white-space: nowrap; padding: 6px 14px; border: 1px solid #ddd; border-radius: 16px; background: #f7f7f7; color: #555; }
+.chat #when #whenReset { padding: 6px 11px; }
+.chat #when input { flex: none; width: auto; font-size: 16px; padding: 6px 10px; border-radius: 12px; border: 1px solid #ddd; }
 .chat #status { min-height: 0; margin: 0 0 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -47,3 +53,21 @@ body.chat { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .chat li.new { animation: none; } #done.show { animation-duration: 1s; animation-timing-function: step-end; } }
+
+
+/* Under each entry: calories, and the time editor */
+button.tbtn, .chat button.tbtn { background: none; color: inherit; border: 0; border-radius: 0; padding: 0; font: inherit; cursor: pointer; flex-shrink: 0; }
+button.tbtn time { border-bottom: 1px dotted #bbb; }
+button.small, .chat button.small { font-size: 12px; padding: 6px 12px; border: 1px solid #ddd; border-radius: 14px; background: #fff; color: #555; cursor: pointer; }
+button.small.primary, .chat button.small.primary { background: #222; color: #fff; border-color: #222; }
+button.small:disabled { opacity: .6; cursor: default; }
+.cal { font-size: 13px; color: #555; margin-top: 2px; }
+.calline { display: flex; justify-content: space-between; gap: 16px; }
+.calline .kcal { white-space: nowrap; font-variant-numeric: tabular-nums; color: #222; }
+.cal .note { font-size: 12px; color: #888; margin: 0 0 6px; }
+.calline.total { border-top: 1px solid #ddd; margin-top: 6px; padding-top: 6px; font-weight: 600; }
+.calmsg { font-size: 12px; color: #c62828; margin-left: 8px; }
+.editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+.editor input, .chat .editor input { flex: none; width: auto; font-size: 16px; padding: 6px 10px; border-radius: 12px; }
+.editor .calmsg { flex-basis: 100%; margin: 0; }
+.slot:empty { display: none; }

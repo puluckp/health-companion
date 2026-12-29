@@ -1,0 +1,111 @@
+// Shared by both pages: what sits under each log entry (calories) and the time editor.
+// Needs store.js loaded first.
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function localValue(date) {
+  const p = function (n) { return String(n).padStart(2, "0"); };
+  return date.getFullYear() + "-" + p(date.getMonth() + 1) + "-" + p(date.getDate()) + "T" + p(date.getHours()) + ":" + p(date.getMinutes());
+}
+
+function friendlyError(error) {
+  const m = String(error && error.message);
+  if (m === "backend 501") return "Calories are not set up on the backend yet.";
+  if (m === "backend 404") return "The backend has not been updated yet.";
+  if (m === "backend 502") return "Could not estimate. Try again.";
+  if (m === "wrong access code" || m === "no access code") return "Access code needed. Reload and enter it.";
+  if (m === "future") return "Pick a time that has already passed.";
+  if (m === "bad time") return "Pick a date and time first.";
+  if (m === "time taken") return "Another entry has that exact time. Try a minute earlier.";
+  return "No connection. Try again.";
+}
+
+// Calorie lines for an entry, or the button to get them
+function calorieBlock(entry, rerender) {
+  const box = el("div", "", "cal");
+  if (entry.items && entry.items.length) {
+    let total = 0;
+    entry.items.forEach(function (item) {
+      total += item.kcal;
+      const line = el("div", "", "calline");
+      line.append(el("span", item.food, "food"), el("span", item.kcal + " kcal", "kcal"));
+      box.append(line);
+      if (item.note) box.append(el("div", item.note, "note"));
+    });
+    if (entry.items.length > 1) {
+      const line = el("div", "", "calline total");
+      line.append(el("span", "Total"), el("span", total + " kcal", "kcal"));
+      box.append(line);
+    }
+    return box;
+  }
+  const button = el("button", "Estimate calories", "small");
+  button.type = "button";
+  const message = el("span", "", "calmsg");
+  button.addEventListener("click", function () {
+    button.disabled = true;
+    button.textContent = "Estimating...";
+    message.textContent = "";
+    estimateEntry(entry.at).then(rerender).catch(function (error) {
+      button.disabled = false;
+      button.textContent = "Estimate calories";
+      message.textContent = friendlyError(error);
+    });
+  });
+  box.append(button, message);
+  return box;
+}
+
+// Small editor to move an entry to another date and time
+function timeEditor(entry, rerender, close) {
+  const box = el("div", "", "editor");
+  const input = document.createElement("input");
+  input.type = "datetime-local";
+  input.max = localValue(new Date());
+  input.value = localValue(new Date(entry.at));
+  input.setAttribute("aria-label", "New time for this entry");
+  const save = el("button", "Save", "small primary");
+  save.type = "button";
+  const cancel = el("button", "Cancel", "small");
+  cancel.type = "button";
+  const message = el("span", "", "calmsg");
+  cancel.addEventListener("click", close);
+  save.addEventListener("click", function () {
+    save.disabled = true;
+    message.textContent = "";
+    changeTime(entry.at, input.value).then(function () {
+      close();
+      rerender();
+    }).catch(function (error) {
+      save.disabled = false;
+      message.textContent = friendlyError(error);
+    });
+  });
+  box.append(input, save, cancel, message);
+  return box;
+}
+
+// Fill one list item: time (tap to edit), text, calories
+function fillEntry(li, entry, rerender, timeText, timeFirst) {
+  const row = el("div", "", "row");
+  const slot = el("div", "", "slot");
+  const when = el("button", "", "tbtn");
+  when.type = "button";
+  when.setAttribute("aria-label", "Change the time of this entry");
+  when.append(el("time", timeText));
+  when.addEventListener("click", function () {
+    if (slot.firstChild) {
+      slot.textContent = "";
+    } else {
+      slot.append(timeEditor(entry, rerender, function () { slot.textContent = ""; }));
+    }
+  });
+  const text = el("span", entry.text);
+  if (timeFirst) row.append(when, text); else row.append(text, when);
+  li.append(row, slot, calorieBlock(entry, rerender));
+}

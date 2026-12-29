@@ -21,7 +21,7 @@ function saveEntries(entries) {
 function addEntry(text, at) {
   const entries = loadEntries();
   entries.push({ text: text, at: at || new Date().toISOString() });   // no "sent" flag yet: not uploaded
-  entries.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });   // a backfilled entry goes where its time says
+  entries.sort(byTime);   // a backfilled entry goes where its time says
   saveEntries(entries);
 }
 
@@ -51,7 +51,11 @@ async function api(path, options) {
     askedForCode = false;
     throw new Error("wrong access code");
   }
-  if (!response.ok) throw new Error("backend " + response.status);
+  if (!response.ok) {
+    const failure = new Error("backend " + response.status);
+    failure.status = response.status;
+    throw failure;
+  }
   return response.json();
 }
 
@@ -72,8 +76,64 @@ async function pushUnsent() {
 async function pullAll() {
   const server = (await api("/entries")).entries;
   const unsent = loadEntries().filter(function (e) { return !e.sent; });
-  const known = server.map(function (e) { return { text: e.text, at: e.at, sent: true }; });
-  saveEntries(known.concat(unsent));
+  const known = server.map(function (e) { return { text: e.text, at: e.at, items: e.items || undefined, sent: true }; });
+  saveEntries(known.concat(unsent).sort(byTime));
+}
+
+function byTime(a, b) {
+  return a.at < b.at ? -1 : a.at > b.at ? 1 : 0;
+}
+
+// ----- calories and editing an entry's time -----
+
+// Ask the backend to estimate calories for one entry, and keep the answer with it
+async function estimateEntry(at) {
+  await pushUnsent();   // the backend must have the entry before it can estimate it
+  const result = await api("/estimate", { method: "POST", body: JSON.stringify({ at: at }) });
+  const entries = loadEntries();
+  const entry = entries.find(function (e) { return e.at === at; });
+  if (entry) {
+    entry.items = result.items;
+    saveEntries(entries);
+  }
+}
+
+// Move an entry to another time. "picked" is a date and time as the phone's picker gives it.
+// The entry's time is also its identity, so the backend renames it first; only then does this browser.
+async function changeTime(at, picked) {
+  const when = new Date(picked);
+  if (isNaN(when.getTime())) throw new Error("bad time");
+  const old = new Date(at);
+  when.setSeconds(old.getSeconds(), old.getMilliseconds());   // keep the old seconds so two entries never share a time
+  if (when > new Date()) throw new Error("future");
+  let newAt = when.toISOString();
+  if (newAt === at) return;
+
+  const entry = loadEntries().find(function (e) { return e.at === at; });
+  if (!entry) throw new Error("gone");
+
+  for (let tries = 0; ; tries++) {
+    const taken = loadEntries().some(function (e) { return e.at === newAt; });
+    if (!taken) {
+      if (!entry.sent) break;
+      try {
+        await api("/entries/time", { method: "POST", body: JSON.stringify({ at: at, newAt: newAt }) });
+        break;
+      } catch (e) {
+        if (e.status !== 409) throw e;
+      }
+    }
+    if (tries >= 5) throw new Error("time taken");
+    newAt = new Date(new Date(newAt).getTime() + 1000).toISOString();   // another entry has this exact second
+  }
+
+  const entries = loadEntries();
+  const current = entries.find(function (e) { return e.at === at; });
+  if (current) {
+    current.at = newAt;
+    entries.sort(byTime);
+    saveEntries(entries);
+  }
 }
 
 let syncing = null;
