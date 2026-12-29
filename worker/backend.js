@@ -28,6 +28,10 @@ const PROMPT = [
   "  assumption (portion size, kcal per 100 g, cooked or raw, oil, milk, sugar).",
   "  For plain standard items, leave note empty.",
   "- Restaurant food gets more oil and butter than home food.",
+  '- Indian egg wording: "half fry" or "half-fried egg" means a WHOLE egg fried with a runny yolk',
+  '  (sunny side up). "Full fry" is a whole egg fried hard. "Half boil" is a whole soft-boiled egg.',
+  '  Treat "half" as an amount only when it clearly is one, like "half a plate" or "1/2 cup".',
+  "- If a phrase could mean two things, pick the usual Indian-English meaning and say so in the note.",
 ].join("\n");
 
 function cors(origin) {

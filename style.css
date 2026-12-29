@@ -71,3 +71,4 @@ button.small:disabled { opacity: .6; cursor: default; }
 .editor input, .chat .editor input { flex: none; width: auto; font-size: 16px; padding: 6px 10px; border-radius: 12px; }
 .editor .calmsg { flex-basis: 100%; margin: 0; }
 .slot:empty { display: none; }
+button.small.again, .chat button.small.again { margin-top: 8px; border-color: transparent; background: none; color: #888; padding: 4px 0; text-decoration: underline; }

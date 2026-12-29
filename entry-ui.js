@@ -28,7 +28,8 @@ function friendlyError(error) {
 // Calorie lines for an entry, or the button to get them
 function calorieBlock(entry, rerender) {
   const box = el("div", "", "cal");
-  if (entry.items && entry.items.length) {
+  const hasItems = entry.items && entry.items.length;
+  if (hasItems) {
     let total = 0;
     entry.items.forEach(function (item) {
       total += item.kcal;
@@ -42,9 +43,9 @@ function calorieBlock(entry, rerender) {
       line.append(el("span", "Total"), el("span", total + " kcal", "kcal"));
       box.append(line);
     }
-    return box;
   }
-  const button = el("button", "Estimate calories", "small");
+  const label = hasItems ? "Estimate again" : "Estimate calories";
+  const button = el("button", label, hasItems ? "small again" : "small");
   button.type = "button";
   const message = el("span", "", "calmsg");
   button.addEventListener("click", function () {
@@ -53,7 +54,7 @@ function calorieBlock(entry, rerender) {
     message.textContent = "";
     estimateEntry(entry.at).then(rerender).catch(function (error) {
       button.disabled = false;
-      button.textContent = "Estimate calories";
+      button.textContent = label;
       message.textContent = friendlyError(error);
     });
   });
