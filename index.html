@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Food Log</title>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="chat">
   <header>
@@ -62,8 +62,8 @@
     </div>
   </form>
 
-  <script src="store.js?v=26"></script>
-  <script src="entry-ui.js?v=26"></script>
+  <script src="store.js?v=27"></script>
+  <script src="entry-ui.js?v=27"></script>
   <script>
     const DAYS_BACK = 3;   // today plus the three days before
     let dayOffset = 0;     // 0 = today, 1 = yesterday, ...
@@ -122,15 +122,14 @@
         pill.type = "button";
         pill.setAttribute("aria-pressed", String(offset === dayOffset));
         pill.setAttribute("aria-label", dayName(offset) + (sum.estimated ? ", " + numberText(sum.kcal) + " kcal" : ""));
-        const bar = element("span", "", "dbar" + (sum.kcal > DAILY_TARGET ? " over" : ""));
-        const fill = document.createElement("i");
-        fill.style.width = Math.min(100, Math.round(sum.kcal / DAILY_TARGET * 100)) + "%";
-        bar.append(fill);
-        pill.append(
-          element("span", dayName(offset), "dname"),
-          element("span", sum.estimated || sum.missing ? numberText(sum.kcal) + (sum.missing ? "+" : "") : "\u2013", "dkcal"),
-          bar
-        );
+        // A ring that fills toward the daily target, with the day's calories inside
+        const ring = element("span", "", "ring" + (sum.kcal > DAILY_TARGET ? " over" : ""));
+        const circumference = 2 * Math.PI * 27;
+        const share = Math.min(1, sum.kcal / DAILY_TARGET);
+        ring.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="27"/>'
+          + '<circle class="arc" cx="32" cy="32" r="27" stroke-dasharray="' + circumference.toFixed(1) + '" stroke-dashoffset="' + (circumference * (1 - share)).toFixed(1) + '"/></svg>';
+        ring.append(element("span", sum.estimated || sum.missing ? numberText(sum.kcal) + (sum.missing ? "+" : "") : "\u2013", "dkcal"));
+        pill.append(ring, element("span", dayName(offset), "dname"));
         pill.addEventListener("click", function () {
           dayOffset = offset;
           render();
